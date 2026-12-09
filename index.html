@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>API 站子管家·分享版</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{overflow-x:hidden}
+  :root{color-scheme:light}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","PingFang SC","Noto Sans JP","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;
+    padding:14px 14px calc(86px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    max-width:860px;margin:0 auto;
+  }
+  /* ===== 三套主题 ===== */
+  body[data-theme="sakura"]{--bg:#FAF3F6;--card:#FFFFFF;--ink:#16131F;--muted:#806C79;--faint:#B9A3B1;--line:#EDDCE5;--accent:#4A3F4B;--on-accent:#FFFFFF;--soft:#F0D9E4;--soft2:#F7E9F0;--warn:#9E4A5A;--warnbg:#F9ECEF;--ok:#5E7A4E;--okbg:#EEF3E6;--amber:#96690F;--amberbg:#FAF1DC;--indigo:#4A4E8F;--indigobg:#E9EAF6;--track:#F0D9E4;color-scheme:light}
+  body[data-theme="ash"]{--bg:#121110;--card:#201E1C;--ink:#E9E5DD;--muted:#B7B4AE;--faint:#7E7A72;--line:#35322E;--accent:#B7B4AE;--on-accent:#171512;--soft:#33312F;--soft2:#2A2825;--warn:#D89A86;--warnbg:#33231F;--ok:#A9C29A;--okbg:#26301F;--amber:#D9B96A;--amberbg:#332C1A;--indigo:#A5A9D9;--indigobg:#262840;--track:#33312F;color-scheme:dark}
+  body[data-theme="cloud"]{--bg:#F4F6F5;--card:#FFFFFF;--ink:#18202B;--muted:#71809B;--faint:#A3B1C6;--line:#DCE4EF;--accent:#18202B;--on-accent:#FFFFFF;--soft:#D3DFF2;--soft2:#EAF0FA;--warn:#B3261E;--warnbg:#FAECEA;--ok:#4E7A5A;--okbg:#E8F2EA;--amber:#8A6508;--amberbg:#FAF2DC;--indigo:#4A4E8F;--indigobg:#E9EAF6;--track:#D3DFF2;color-scheme:light}
+
+  button{font-family:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:11px;padding:0 14px;min-height:40px;font-size:14px;cursor:pointer}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.5;cursor:default;transform:none}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+  button.mini{min-height:36px;padding:0 12px;font-size:13px;border-radius:9px}
+  button.danger{color:var(--warn)}
+  input,select,textarea{font-family:inherit;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:15px;background:var(--card);color:var(--ink);min-height:40px;width:100%}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--soft);outline-offset:0;border-color:var(--faint)}
+  a{color:var(--accent)}
+
+  /* 顶部工具条 */
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  .themebar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-right:auto}
+  .themebar .tlabel{font-size:11px;color:var(--muted);letter-spacing:2px}
+  .tbtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:99px;font-size:13px}
+  .tbtn .dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.15);flex:none}
+  .tbtn.active{border-color:var(--accent);font-weight:700;box-shadow:inset 0 0 0 1px var(--accent)}
+  .note{font-size:12px;color:var(--muted);line-height:1.7;background:var(--soft2);border:1px solid var(--line);border-radius:11px;padding:9px 12px;margin-bottom:14px}
+
+  /* 面板与统计格 */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;min-width:0}
+  .panel h2{font-size:15px;font-weight:700;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .panel h2 .jp{font-size:11px;color:var(--faint);letter-spacing:2px;font-weight:400}
+  .sum-top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .sum-top .k{font-size:12px;color:var(--muted)}
+  .sum-top .v{font-size:27px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+  .cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:13px;border-top:1px solid var(--line);padding-top:12px}
+  .cell{min-width:0;padding:0 10px}
+  .cell:first-child{padding-left:0}
+  .cell + .cell{border-left:1px solid var(--line)}
+  .cell .k{font-size:clamp(11px,3.1vw,12.5px);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cell .v{font-size:clamp(16px,4.8vw,20px);font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cell .v .small{font-size:.62em;font-weight:500;color:var(--muted)}
+  .foot{font-size:11.5px;color:var(--muted);margin-top:11px;line-height:1.7;overflow-wrap:anywhere}
+  .progress{height:8px;background:var(--track);border-radius:99px;margin-top:12px;overflow:hidden}
+  .progress > i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+  .panel-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .panel-head h2{margin-right:auto}
+  .updated{font-size:12px;color:var(--muted);white-space:nowrap}
+
+  /* 缩略图网格 */
+  .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;margin-top:12px}
+  .thumb{background:var(--soft2);border:1px solid var(--line);border-radius:13px;padding:11px 6px 9px;text-align:center;cursor:pointer;min-width:0;min-height:44px}
+  .thumb .ava{width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;margin:0 auto 6px}
+  .thumb .nm{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .thumb .bl{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .thumb .bl.low{color:var(--warn);font-weight:700}
+
+  .big-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+  .big-actions .primary{grid-column:1/-1;min-height:48px;font-size:16px}
+  #results{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 16px;margin-bottom:12px;font-size:13.5px;line-height:2;overflow-wrap:anywhere}
+  #results.show{display:block}
+  .empty{text-align:center;color:var(--muted);padding:40px 16px;background:var(--card);border:1px dashed var(--line);border-radius:16px;line-height:2}
+
+  /* 二级：分组与站子行 */
+  .searchrow{display:flex;gap:8px;margin-bottom:12px}
+  .searchrow input{flex:1;min-width:0}
+  .searchrow select{width:auto;flex:none;max-width:38%}
+  .group{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
+  .group-head{width:100%;display:flex;align-items:center;gap:8px;background:none;border:none;border-radius:0;min-height:52px;padding:10px 15px;text-align:left;font-size:15px}
+  .group-head .gname{font-weight:700;white-space:nowrap}
+  .group-head .gcount{font-size:12px;color:var(--muted);white-space:nowrap}
+  .group-head .gsum{margin-left:auto;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .group-head .chev{color:var(--faint);flex:none;transition:transform .2s}
+  .group.closed .chev{transform:rotate(-90deg)}
+  .group.closed .group-body{display:none}
+  .srow{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;border-top:1px solid var(--line);border-radius:0;min-height:56px;padding:9px 15px;text-align:left}
+  .srow .ava{width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex:none}
+  .srow .mid{flex:1;min-width:0}
+  .srow .nm{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .srow .url{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .srow .right{text-align:right;flex:none;max-width:42%}
+  .srow .bl{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .srow .bl.low{color:var(--warn)}
+  .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--okbg);color:var(--ok);white-space:nowrap}
+  .badge.grey{background:var(--soft);color:var(--muted)}
+  .badge.red{background:var(--warnbg);color:var(--warn)}
+  .badge.amber{background:var(--amberbg);color:var(--amber)}
+  .badge.indigo{background:var(--indigobg);color:var(--indigo)}
+
+  /* 三级：详情 */
+  .backrow{margin-bottom:12px}
+  .kv{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;min-width:0}
+  .kv:last-child{border-bottom:none}
+  .kv .k{color:var(--muted);flex:none;width:86px;font-size:13px;padding-top:1px}
+  .kv .v{flex:1;min-width:0;overflow-wrap:anywhere}
+  .kv .v.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tokenrow{display:flex;gap:8px;align-items:center;min-width:0}
+  .tokenrow code{flex:1;min-width:0;font-size:13px;background:var(--soft2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ops{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+  .logitem{border-bottom:1px solid var(--line);padding:9px 0;font-size:13px;line-height:1.75;overflow-wrap:anywhere}
+  .logitem:last-child{border-bottom:none}
+  .logitem .t{color:var(--muted);font-size:12px}
+  .logfilters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+  .logfilters select,.logfilters input{width:auto;flex:1;min-width:110px}
+  .pager{display:flex;gap:9px;align-items:center;margin-top:12px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+
+  /* 底部导航 */
+  .tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 12px calc(8px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));z-index:40}
+  .tabbar button{flex:1;max-width:220px;min-height:46px;border:none;background:none;font-size:15px;border-radius:12px}
+  .tabbar button.active{background:var(--soft);font-weight:700}
+
+  /* 弹层 */
+  .overlay{position:fixed;inset:0;background:rgba(20,16,22,.45);display:none;align-items:flex-end;justify-content:center;z-index:60}
+  .overlay.open{display:flex}
+  .sheet{background:var(--card);color:var(--ink);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:20px 18px calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  @media(min-width:640px){.overlay{align-items:center}.sheet{border-radius:18px}}
+  .sheet h2{font-size:17px;margin-bottom:8px}
+  .sheet .hint{font-size:12.5px;color:var(--muted);line-height:1.8;margin-bottom:10px}
+  .sheet label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 4px}
+  .sheet textarea{min-height:118px;line-height:1.6;resize:vertical}
+  .sheet .row{display:flex;gap:9px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+  #toast{position:fixed;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;text-align:center;z-index:99}
+  #toast.show{opacity:1}
+  .view{display:none}.view.active{display:block}
+</style>
+</head>
+<body data-theme="sakura">
+
+<div class="toolbar">
+  <div class="themebar"><span class="tlabel">テーマ</span>
+    <button class="tbtn" data-set-theme="sakura"><span class="dot" style="background:#F0D9E4"></span>桜 樱粉</button>
+    <button class="tbtn" data-set-theme="ash"><span class="dot" style="background:#33312F"></span>灰 灰烬</button>
+    <button class="tbtn" data-set-theme="cloud"><span class="dot" style="background:#D3DFF2"></span>雲 银云</button>
+  </div>
+  <button id="btnImport">导入</button>
+  <button id="btnAdd">＋ 添加</button>
+  <button id="btnExport">导出备份</button>
+</div>
+
+<p class="note">你导入的站子、缓存的余额和主题选择都保存在本机浏览器的本地存储里，不上传、不经过任何服务器：同一台设备、同一个浏览器下次打开这个页面会自动恢复，不用重新导入。换设备、换浏览器或清除浏览器数据后会丢失，建议定期点上方「导出备份」存一份，换地方时导回来即可。查余额、签到时页面只会直连你自己填写的站子网址，个别站可能因跨域（CORS）限制连不上，会如实显示连接失败。</p>
+
+<!-- ===== 一级：首页 ===== -->
+<section class="view active" id="view-home">
+  <div class="panel">
+    <div class="sum-top">
+      <div><div class="k">总余额（人民币）</div><div class="v" id="sumBalance">¥0</div></div>
+      <span class="badge grey" id="sumHint">还没有数据</span>
+    </div>
+    <div class="cells">
+      <div class="cell"><div class="k">已用合计</div><div class="v" id="sumUsed">¥0</div></div>
+      <div class="cell"><div class="k">今日已签到</div><div class="v"><span id="sumChecked">0</span><span class="small"> / <span id="sumCheckable">0</span></span></div></div>
+      <div class="cell"><div class="k">站子</div><div class="v"><span id="sumCount">0</span><span class="small"> 个</span></div></div>
+    </div>
+    <div class="progress"><i id="checkProgress" style="width:0%"></i></div>
+    <div class="foot">金额按各站生效倍率折算成人民币合计；「今日已签到」分母为可签到的站数。</div>
+  </div>
+
+  <div class="big-actions">
+    <button class="primary" id="btnCheckinAll">一键全部签到</button>
+    <button id="btnBalanceAll">全部刷新余额</button>
+    <button id="btnDetect">重新检测签到分类</button>
+  </div>
+  <div id="results"></div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>周期用量 <span class="jp">シュウキ</span></h2>
+      <span class="updated" id="statsUpdated">尚未统计</span>
+      <button class="mini" id="btnStats">刷新统计</button>
+    </div>
+    <div class="cells" style="border-top:none;padding-top:2px;margin-top:2px">
+      <div class="cell"><div class="k">当日已用</div><div class="v" id="perDay">—</div></div>
+      <div class="cell"><div class="k">当周已用</div><div class="v" id="perWeek">—</div></div>
+      <div class="cell"><div class="k">当月已用</div><div class="v" id="perMonth">—</div></div>
+    </div>
+    <div class="foot" id="statsFoot">点「刷新统计」后逐站汇总消费日志（周一为一周起算）。</div>
+  </div>
+
+  <div class="panel">
+    <h2>站点 <span class="jp">サイト</span></h2>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="empty" id="homeEmpty" style="margin-top:12px">还没有站子。点上方「导入」把站名、网址和令牌粘进来，或点「＋ 添加」逐个加。</div>
+  </div>
+</section>
+
+<!-- ===== 二级：站点页 ===== -->
+<section class="view" id="view-stations">
+  <div class="searchrow">
+    <input id="searchInput" type="search" aria-label="搜索站名或网址" placeholder="搜索站名或网址">
+    <select id="sortSel" aria-label="排序">
+      <option value="default">默认排序</option>
+      <option value="balDesc">余额从高到低</option>
+      <option value="balAsc">余额从低到高</option>
+      <option value="name">按站名</option>
+    </select>
+  </div>
+  <div id="groups"></div>
+  <div class="empty" id="stationsEmpty" style="display:none">还没有站子，先去导入或添加。</div>
+</section>
+
+<!-- ===== 三级：详情页 ===== -->
+<section class="view" id="view-detail">
+  <div class="backrow"><button id="btnBack">‹ 返回</button></div>
+  <div class="panel">
+    <h2 id="dName" style="font-size:18px">—</h2>
+    <div id="dInfo" style="margin-top:6px"></div>
+    <div class="ops">
+      <button class="primary" id="dCheckin">签到</button>
+      <button id="dRefresh">刷新余额</button>
+      <button id="dOpen">打开网页</button>
+      <button id="dEdit">编辑</button>
+      <button class="danger" id="dDelete">删除</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>使用日志 <span class="jp">ログ</span></h2>
+    <div class="logfilters">
+      <select id="logType" aria-label="日志类型">
+        <option value="0">全部类型</option><option value="2">消费</option><option value="1">充值</option>
+        <option value="6">退款</option><option value="5">错误</option><option value="3">管理</option><option value="4">系统</option>
+      </select>
+      <input id="logModel" type="search" placeholder="按模型筛选，如 gpt">
+      <button class="mini" id="btnLogSearch">查询</button>
+    </div>
+    <div id="logTotal" style="font-size:12.5px;color:var(--muted)"></div>
+    <div id="logBody"></div>
+    <div class="pager"><button class="mini" id="btnPrev">上一页</button><span id="pageInfo">第 1 页</span><button class="mini" id="btnNext">下一页</button></div>
+  </div>
+</section>
+
+<nav class="tabbar">
+  <button id="tabHome" class="active">首页</button>
+  <button id="tabStations">站点</button>
+</nav>
+
+<!-- 导入弹层 -->
+<div class="overlay" id="ovImport"><div class="sheet">
+  <h2>批量导入站子</h2>
+  <p class="hint">每行一个：<b>站名 | 网址 | 系统访问令牌 | 用户ID</b><br>只写网址也能导入，之后在详情页「编辑」里补令牌。重复网址自动跳过。也支持 Cookie 认证的站（导入后在编辑里切换认证方式并粘贴 Cookie）。</p>
+  <textarea id="importText" placeholder="常用站 | https://api.example.com | 令牌 | 1234"></textarea>
+  <label for="importFile">或选择之前导出的 JSON 备份文件</label>
+  <input type="file" id="importFile" accept=".json,application/json">
+  <div class="row"><button data-close="ovImport">取消</button><button class="primary" id="btnDoImport">导入</button></div>
+</div></div>
+
+<!-- 编辑弹层 -->
+<div class="overlay" id="ovEdit"><div class="sheet">
+  <h2 id="editTitle">添加站子</h2>
+  <label for="fName">站名</label><input id="fName">
+  <label for="fUrl">站子网址 *</label><input id="fUrl" placeholder="https://api.example.com" inputmode="url">
+  <label for="fAuth">认证方式</label><select id="fAuth"><option value="token">系统访问令牌</option><option value="cookie">Cookie</option></select>
+  <label for="fToken">系统访问令牌</label><input id="fToken" autocomplete="off">
+  <label for="fUid">用户 ID</label><input id="fUid" inputmode="numeric">
+  <label for="fCookie">Cookie（选 Cookie 方式时填）</label><input id="fCookie" autocomplete="off">
+  <label for="fUnit">换算比例 quota_per_unit（每 ¥/$1 的额度数，留空 = 按站子自动校准）</label><input id="fUnit" inputmode="numeric" placeholder="多数站 500000，对不上时改这里">
+  <label for="fPrice">人民币换算倍率（留空 = 自动读站子充值价；自动值为 7.3 是系统默认，按 1 算）</label><input id="fPrice" inputmode="decimal" placeholder="如 0.01 表示 1 元 = 100 额度；多数站留空">
+  <label for="fRemark">备注</label><input id="fRemark">
+  <div class="row"><button data-close="ovEdit">取消</button><button class="primary" id="btnSave">保存</button></div>
+</div></div>
+
+<!-- 确认弹层 -->
+<div class="overlay" id="ovConfirm"><div class="sheet">
+  <h2 id="confirmTitle">确认</h2>
+  <p class="hint" id="confirmText"></p>
+  <div class="row"><button data-close="ovConfirm">取消</button><button class="primary" id="btnConfirmYes">确认删除</button></div>
+</div></div>
+
+<div id="toast"></div>
+<script>
+/* 数据层说明：访客数据（站子、余额缓存、周期统计、分组状态、主题）只写入浏览器
+   localStorage，是本页唯一的存储方式；没有任何外部存储服务、远程同步或第三方
+   数据提交集成，也没有外部脚本/样式资源。唯一的网络请求是查余额、签到、看日志时
+   直连访客自己导入的站子网址。 */
+const KEY='api-station-share-v1', STATS_KEY='api-station-share-stats', GROUP_KEY='api-station-share-groups', THEME_KEY='api-station-theme';
+let stations=[]; try{ stations=JSON.parse(localStorage.getItem(KEY)||'[]'); if(!Array.isArray(stations)) stations=[]; }catch(e){ stations=[]; }
+let periodStats=null; try{ periodStats=JSON.parse(localStorage.getItem(STATS_KEY)||'null'); }catch(e){}
+let groupOpen={can:true,cannot:false,captcha:false}; try{ Object.assign(groupOpen, JSON.parse(localStorage.getItem(GROUP_KEY)||'{}')); }catch(e){}
+let currentView='home', detailId=null, editingId=null, confirmCb=null;
+let logCtx={page:1,pageSize:15,total:0};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtY=n=>'¥'+(Math.round((+n||0)*100)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtUsd=n=>'$'+(Math.round((+n||0)*10000)/10000).toLocaleString();
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(stations)); }catch(e){} }
+function toast(m,ms){ ms=ms||3400; const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),ms); }
+function normUrl(u){ u=(u||'').trim().replace(/\/+$/,''); if(u&&!/^https?:\/\//i.test(u)) u='https://'+u; return u; }
+function money(s,q){ const u=s.quota_per_unit||500000; return (+q||0)/u; }
+/* 生效倍率：手动倍率 > 站子 price；price 恰为 7.3（New API 出厂默认）按 1 算；未知返回 null */
+function effRate(s){ if(s.price_manual!==undefined&&s.price_manual!==null&&s.price_manual!=='') return parseFloat(s.price_manual); if(s.price===undefined||s.price===null) return null; return s.price===7.3?1:s.price; }
+function cnyOf(s,usd){ const r=effRate(s); return r===null?null:usd*r; }
+function balText(s){ const c=s.cache; if(!c||!c.ok) return '—'; const v=cnyOf(s,c.balance_usd); return v===null?fmtUsd(c.balance_usd):fmtY(v); }
+function usedText(s){ const c=s.cache; if(!c||!c.ok) return '—'; const v=cnyOf(s,c.used_usd); return v===null?fmtUsd(c.used_usd):fmtY(v); }
+function balNum(s){ const c=s.cache; if(!c||!c.ok) return -1; const v=cnyOf(s,c.balance_usd); return v===null?(+c.balance_usd||0):v; }
+function isLow(s){ const c=s.cache; if(!c||!c.ok) return false; const v=cnyOf(s,c.balance_usd); return v!==null&&v<1; }
+function initial(name){ return esc((name||'?').trim().charAt(0).toUpperCase()||'?'); }
+
+/* ===== 与站子通信（浏览器直连，CORS 失败如实报错） ===== */
+async function upstream(s,method,path,params){
+  let url=normUrl(s.base_url)+path;
+  if(params){ const qs=new URLSearchParams(Object.entries(params).filter(([k,v])=>v!==''&&v!=null)); const str=qs.toString(); if(str) url+='?'+str; }
+  const headers={'Content-Type':'application/json'};
+  if(s.auth_type==='cookie'){ if(s.cookie) headers['Cookie']=s.cookie; }
+  else if(s.access_token) headers['Authorization']='Bearer '+String(s.access_token).trim();
+  if(s.user_id) headers['New-Api-User']=String(s.user_id).trim();
+  let resp;
+  try{ resp=await fetch(url,{method:method,headers:headers,body:method==='POST'?'{}':undefined}); }
+  catch(e){ throw new Error('连接失败：站子无响应或拦截了跨域请求（CORS），这个站可能只能在它自己的网页上操作'); }
+  let data; try{ data=await resp.json(); }catch(e){ throw new Error('站子返回的不是 JSON（HTTP '+resp.status+'）'); }
+  if(data&&data.success===false) throw new Error(data.message||('请求失败 HTTP '+resp.status));
+  return data;
+}
+async function fetchStatus(s){
+  const st=await upstream(s,'GET','/api/status'); const d=(st&&st.data)||{};
+  if(d.quota_per_unit&&!s.unit_manual) s.quota_per_unit=d.quota_per_unit;
+  if(d.price!==undefined&&d.price!==null&&!isNaN(parseFloat(d.price))) s.price=parseFloat(d.price);
+  s.cap={checkin:(d.checkin_enabled===undefined?null:!!d.checkin_enabled), turnstile:!!d.turnstile_check, at:Date.now()};
+  return s.cap;
+}
+async function fetchBalance(s){
+  const data=await upstream(s,'GET','/api/user/self'); const d=(data&&data.data)||{};
+  if(!('quota' in d)&&!('used_quota' in d)) throw new Error('返回里没有余额字段，可能不是 New API 系站子');
+  try{ await fetchStatus(s); }catch(e){}
+  s.cache={ok:true,username:d.username||d.display_name||'',group:d.group||'',quota:d.quota||0,used_quota:d.used_quota||0,request_count:d.request_count||0,
+    balance_usd:money(s,d.quota||0),used_usd:money(s,d.used_quota||0),checked_at:new Date().toLocaleString('zh-CN',{hour12:false})};
+  return s.cache;
+}
+
+/* ===== 签到（状态分类与托管版一致） ===== */
+async function doCheckin(s){
+  const today=todayStr(), month=today.slice(0,7);
+  let hasCheckin=null, turnstile=false;
+  try{ const cap=await fetchStatus(s); hasCheckin=cap.checkin; turnstile=cap.turnstile;
+    if(hasCheckin===false){ s.last_checkin={date:today,status:'none',message:'T^T'}; return{ok:false,status:'none',message:'T^T'}; } }catch(e){}
+  try{ const q=await upstream(s,'GET','/api/user/checkin',{month:month});
+    const st=q&&q.data&&q.data.stats; if(st&&st.checked_in_today){ s.last_checkin={date:today,status:'already',message:'今天已经签到过了'}; return{ok:true,status:'already',message:'今天已经签到过了'}; } }catch(e){}
+  if(turnstile){ const cm='需人机验证（Turnstile）：程序没法代签，去站子网页手动签到'; s.last_checkin={date:today,status:'captcha',message:cm}; return{ok:false,status:'captcha',message:cm}; }
+  let lastMsg='', notFoundHits=0;
+  const paths=['/api/user/checkin','/api/user/sign_in','/api/user/check-in','/api/user/daily_checkin'];
+  for(const path of paths){
+    try{ const data=await upstream(s,'POST',path);
+      const d=(data&&data.data)||{}; const awarded=d.quota_awarded??d.quota;
+      s.last_checkin={date:today,status:'done',message:(data&&data.message)||'签到成功'};
+      let extra=''; if(awarded){ const v=cnyOf(s,money(s,awarded)); extra='（+'+(v===null?fmtUsd(money(s,awarded)):fmtY(v))+'）'; }
+      return{ok:true,status:'done',message:s.last_checkin.message+extra};
+    }catch(e){ lastMsg=e.message||lastMsg;
+      if(/已签到|重复/.test(lastMsg)){ s.last_checkin={date:today,status:'already',message:lastMsg}; return{ok:true,status:'already',message:lastMsg}; }
+      if(/turnstile|captcha|人机验证/i.test(lastMsg)){ const cm='需人机验证（Turnstile）：程序没法代签，去站子网页手动签到'; s.last_checkin={date:today,status:'captcha',message:cm}; return{ok:false,status:'captcha',message:cm}; }
+      if(/lacks the required permission|ACCESS_TOKEN_SCOPE_DENIED|scope/i.test(lastMsg)){
+        if(hasCheckin===false){ s.last_checkin={date:today,status:'none',message:'T^T'}; return{ok:false,status:'none',message:'T^T'}; }
+        const dm='令牌缺签到权限（wallet:write）：去站里重新生成全权限的系统令牌，或把这个站改成 Cookie 认证';
+        s.last_checkin={date:today,status:'denied',message:dm}; return{ok:false,status:'denied',message:dm}; }
+      if(/未开启|未启用|未开放|不支持签到|没有签到功能|签到功能已关闭/.test(lastMsg)){ s.last_checkin={date:today,status:'none',message:'T^T'}; return{ok:false,status:'none',message:'T^T'}; }
+      if(/404|not found/i.test(lastMsg)) notFoundHits++;
+      if(/签到/.test(lastMsg)&&!/not found/i.test(lastMsg)) break; }
+  }
+  if(notFoundHits>=paths.length&&hasCheckin!==true){ s.last_checkin={date:today,status:'none',message:'T^T'}; return{ok:false,status:'none',message:'T^T'}; }
+  s.last_checkin={date:today,status:'failed',message:lastMsg||'签到失败'};
+  return{ok:false,status:'failed',message:lastMsg||'签到失败'};
+}
+
+/* ===== 分类 ===== */
+function groupOf(s){
+  if(s.cap&&s.cap.turnstile) return 'captcha';
+  if(s.cap&&s.cap.checkin===false) return 'cannot';
+  const ci=s.last_checkin;
+  if(ci&&ci.status==='captcha') return 'captcha';
+  if(ci&&ci.status==='none') return 'cannot';
+  return 'can';
+}
+function badgeHtml(s){
+  const ci=s.last_checkin, today=todayStr();
+  if(ci&&ci.date===today){
+    if(ci.status==='done'||ci.status==='already') return '<span class="badge">今日已签到</span>';
+    if(ci.status==='denied') return '<span class="badge amber">令牌缺签到权限</span>';
+    if(ci.status==='captcha') return '<span class="badge indigo">需人机验证</span>';
+    if(ci.status==='none') return '<span class="badge grey">T^T</span>';
+    if(ci.status==='failed') return '<span class="badge red">签到失败</span>';
+  }
+  const g=groupOf(s);
+  if(g==='captcha') return '<span class="badge indigo">需人机验证</span>';
+  if(g==='cannot') return '<span class="badge grey">T^T</span>';
+  return '<span class="badge grey">今日未签到</span>';
+}
+
+/* ===== 渲染 ===== */
+function showView(v){
+  currentView=v;
+  ['home','stations','detail'].forEach(x=>$('view-'+x).classList.toggle('active',x===v));
+  $('tabHome').classList.toggle('active',v==='home');
+  $('tabStations').classList.toggle('active',v==='stations'||v==='detail');
+  window.scrollTo(0,0);
+}
+function render(){
+  renderHome(); renderStations();
+  if(currentView==='detail'&&detailId) renderDetail();
+}
+function renderHome(){
+  let totB=0,totU=0,any=false,checked=0,checkable=0;
+  stations.forEach(s=>{
+    const c=s.cache; if(c&&c.ok){ const b=cnyOf(s,c.balance_usd), u=cnyOf(s,c.used_usd); if(b!==null&&u!==null){ totB+=b; totU+=u; any=true; } }
+    if(groupOf(s)==='can'){ checkable++; const ci=s.last_checkin; if(ci&&ci.date===todayStr()&&(ci.status==='done'||ci.status==='already')) checked++; }
+  });
+  $('sumBalance').textContent=fmtY(totB);
+  $('sumUsed').textContent=fmtY(totU);
+  $('sumHint').textContent=stations.length?(any?'已刷新 '+stations.filter(s=>s.cache&&s.cache.ok).length+' / '+stations.length+' 个站':'点「全部刷新余额」拉取'):'还没有数据';
+  $('sumChecked').textContent=checked; $('sumCheckable').textContent=checkable; $('sumCount').textContent=stations.length;
+  $('checkProgress').style.width=(checkable?Math.round(checked/checkable*100):0)+'%';
+  $('homeEmpty').style.display=stations.length?'none':'block';
+  const th=$('thumbs'); th.innerHTML='';
+  stations.forEach(s=>{
+    const d=document.createElement('div'); d.className='thumb'; d.title=s.name;
+    d.innerHTML='<div class="ava">'+initial(s.name)+'</div><div class="nm">'+esc(s.name)+'</div><div class="bl'+(isLow(s)?' low':'')+'">'+balText(s)+'</div>';
+    d.onclick=()=>openDetail(s.id);
+    th.appendChild(d);
+  });
+  renderStats();
+}
+function renderStats(){
+  if(!periodStats){ $('perDay').textContent='—'; $('perWeek').textContent='—'; $('perMonth').textContent='—'; $('statsUpdated').textContent='尚未统计'; $('statsFoot').textContent='点「刷新统计」后逐站汇总消费日志（周一为一周起算）。'; return; }
+  $('perDay').textContent=fmtY(periodStats.day); $('perWeek').textContent=fmtY(periodStats.week); $('perMonth').textContent=fmtY(periodStats.month);
+  $('statsUpdated').textContent='更新于 '+periodStats.timeText;
+  let foot='已统计 '+periodStats.counted+' 个站';
+  if(periodStats.skipped&&periodStats.skipped.length) foot+='；日志拉不到已跳过：'+periodStats.skipped.join('、');
+  foot+='。周期从各站消费日志汇总，按各站生效倍率折人民币。';
+  $('statsFoot').textContent=foot;
+}
+const GROUP_DEFS=[{key:'can',name:'可签到'},{key:'cannot',name:'不可签到'},{key:'captcha',name:'需人机验证'}];
+function renderStations(){
+  const q=($('searchInput').value||'').trim().toLowerCase();
+  const sort=$('sortSel').value;
+  const wrap=$('groups'); wrap.innerHTML='';
+  $('stationsEmpty').style.display=stations.length?'none':'block';
+  GROUP_DEFS.forEach(g=>{
+    let list=stations.filter(s=>groupOf(s)===g.key);
+    if(q) list=list.filter(s=>(s.name||'').toLowerCase().includes(q)||(s.base_url||'').toLowerCase().includes(q));
+    if(sort==='balDesc') list=list.slice().sort((a,b)=>balNum(b)-balNum(a));
+    if(sort==='balAsc') list=list.slice().sort((a,b)=>balNum(a)-balNum(b));
+    if(sort==='name') list=list.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'zh-CN'));
+    let sub=0; list.forEach(s=>{ const v=cnyOf(s,(s.cache&&s.cache.ok)?s.cache.balance_usd:0); if(v!==null&&s.cache&&s.cache.ok) sub+=v; });
+    const div=document.createElement('div'); div.className='group'+(groupOpen[g.key]?'':' closed');
+    let rows=list.map(s=>'<button class="srow" data-open="'+esc(s.id)+'"><span class="ava">'+initial(s.name)+'</span><span class="mid"><span class="nm">'+esc(s.name)+'</span><br><span class="url">'+esc(s.base_url)+'</span></span><span class="right"><span class="bl'+(isLow(s)?' low':'')+'">'+balText(s)+'</span><br>'+badgeHtml(s)+'</span></button>').join('');
+    if(!list.length) rows='<div style="padding:14px 15px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)">这一组暂时没有站子</div>';
+    div.innerHTML='<button class="group-head" data-group="'+g.key+'"><span class="gname">'+g.name+'</span><span class="gcount">'+list.length+' 个</span><span class="gsum">余额合计 '+fmtY(sub)+'</span><span class="chev">▾</span></button><div class="group-body">'+rows+'</div>';
+    wrap.appendChild(div);
+  });
+  wrap.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{ const k=b.dataset.group; groupOpen[k]=!groupOpen[k]; try{ localStorage.setItem(GROUP_KEY,JSON.stringify(groupOpen)); }catch(e){} renderStations(); });
+  wrap.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openDetail(b.dataset.open));
+}
+function renderDetail(){
+  const s=stations.find(x=>x.id===detailId); if(!s){ showView('stations'); return; }
+  const c=s.cache||{};
+  $('dName').textContent=s.name||'—';
+  const rate=effRate(s);
+  const rows=[
+    ['网址', esc(s.base_url)],
+    ['余额', balText(s)+(c.ok&&c.used_usd!==undefined?'（已用 '+usedText(s)+'）':'')],
+    ['账号', c.username?esc(c.username)+(c.group?' · '+esc(c.group):''):'—'],
+    ['请求次数', c.ok?(c.request_count??'—'):'—'],
+    ['认证方式', s.auth_type==='cookie'?'Cookie':'系统访问令牌'],
+    ['用户 ID', s.user_id?esc(s.user_id):'—'],
+    ['换算比例', (s.quota_per_unit||500000)+(s.unit_manual?'（手动）':'（自动）')],
+    ['充值价 price', (s.price===undefined||s.price===null)?'未读取':s.price],
+    ['生效倍率', rate===null?'未知（刷新余额后读取）':('× '+rate+(s.price_manual!=null?'（手动）':''))],
+    ['签到状态', badgeHtml(s)+(s.last_checkin&&s.last_checkin.message?'　'+esc(s.last_checkin.message):'')],
+    ['上次刷新', c.checked_at?esc(c.checked_at):'还没刷新过'],
+    ['备注', s.remark?esc(s.remark):'—']
+  ];
+  let html=rows.map(r=>'<div class="kv"><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>').join('');
+  const secret=s.auth_type==='cookie'?(s.cookie||''):(s.access_token||'');
+  html+='<div class="kv"><span class="k">'+(s.auth_type==='cookie'?'Cookie':'API 令牌')+'</span><span class="v"><span class="tokenrow"><code id="tokenText" data-full="'+esc(secret)+'">'+esc(maskSecret(secret))+'</code><button class="mini" id="btnTokenToggle">显示</button><button class="mini" id="btnTokenCopy">复制</button></span></span></div>';
+  $('dInfo').innerHTML=html;
+  $('btnTokenToggle').onclick=()=>{ const el=$('tokenText'); const shown=el.dataset.shown==='1'; el.textContent=shown?maskSecret(el.dataset.full):el.dataset.full; el.dataset.shown=shown?'0':'1'; $('btnTokenToggle').textContent=shown?'显示':'隐藏'; };
+  $('btnTokenCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(secret); toast('已复制'); }catch(e){ toast('复制失败，请点「显示」后手动复制',4200); } };
+}
+function maskSecret(t){ if(!t) return '（未填写）'; if(t.length<=8) return '••••••••'; return t.slice(0,4)+'••••••••'+t.slice(-4); }
+function openDetail(id){ detailId=id; logCtx={page:1,pageSize:15,total:0}; renderDetail(); showView('detail'); loadLogs(); }
+
+/* ===== 批量操作 ===== */
+function showResults(title,rows){ const b=$('results'); b.innerHTML='<b>'+esc(title)+'</b><br>'+rows.join('<br>'); b.classList.add('show'); }
+async function bulk(kind,btn){
+  if(!stations.length) return toast('先导入站子');
+  btn.disabled=true; const old=btn.textContent; btn.textContent='处理中…';
+  const rows=[]; let okN=0,capN=0,failN=0;
+  for(const s of stations){
+    try{
+      if(kind==='checkin'){ const r=await doCheckin(s); if(r.ok){ try{ await fetchBalance(s); }catch(e){} }
+        if(r.status==='captcha') capN++; else if(r.ok) okN++; else if(r.status!=='none') failN++;
+        rows.push((r.status==='none'?'— ':r.ok?'✓ ':'✗ ')+esc(s.name)+'：'+esc(r.message)); }
+      else { const c=await fetchBalance(s); rows.push('✓ '+esc(s.name)+'：余额 '+balText(s)); }
+    }catch(e){ rows.push('✗ '+esc(s.name)+'：'+esc(e.message)); if(kind==='checkin'){ failN++; s.last_checkin={date:todayStr(),status:'failed',message:e.message}; } }
+    save(); render();
+  }
+  btn.disabled=false; btn.textContent=old;
+  showResults(kind==='checkin'?('全部签到结果（成功 '+okN+' · 需人机验证 '+capN+' · 失败 '+failN+'）'):'全部余额结果',rows);
+}
+$('btnCheckinAll').onclick=e=>bulk('checkin',e.currentTarget);
+$('btnBalanceAll').onclick=e=>bulk('balance',e.currentTarget);
+$('btnDetect').onclick=async e=>{
+  if(!stations.length) return toast('先导入站子');
+  const btn=e.currentTarget; btn.disabled=true; btn.textContent='检测中…';
+  for(const s of stations){ try{ await fetchStatus(s); }catch(e){} save(); }
+  btn.disabled=false; btn.textContent='重新检测签到分类'; render(); toast('签到分类已按各站 /api/status 重新检测');
+};
+
+/* ===== 周期统计：逐站汇总消费日志 ===== */
+$('btnStats').onclick=async e=>{
+  if(!stations.length) return toast('先导入站子');
+  const btn=e.currentTarget; btn.disabled=true; btn.textContent='统计中…';
+  const now=new Date();
+  const dayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime()/1000;
+  const dow=(now.getDay()+6)%7; const weekStart=dayStart-dow*86400;
+  const monthStart=new Date(now.getFullYear(),now.getMonth(),1).getTime()/1000;
+  let day=0,week=0,month=0,counted=0; const skipped=[];
+  for(const s of stations){
+    try{
+      let sDay=0,sWeek=0,sMonth=0,done=false;
+      for(let p=1;p<=10&&!done;p++){
+        const data=await upstream(s,'GET','/api/log/self',{p:p,page_size:100,type:2});
+        const d=(data&&data.data)||{}; const items=Array.isArray(d)?d:(d.items||d.records||[]);
+        if(!items.length) break;
+        for(const it of items){ const ts=+it.created_at||0; if(ts<monthStart){ done=true; break; }
+          const v=money(s,it.quota||0); sMonth+=v; if(ts>=weekStart) sWeek+=v; if(ts>=dayStart) sDay+=v; }
+        if(items.length<100) break;
+      }
+      const r=effRate(s); const k=r===null?1:r;
+      day+=sDay*k; week+=sWeek*k; month+=sMonth*k; counted++;
+    }catch(e){ skipped.push(s.name); }
+    btn.textContent='统计中 '+(counted+skipped.length)+'/'+stations.length;
+  }
+  periodStats={day:Math.round(day*100)/100,week:Math.round(week*100)/100,month:Math.round(month*100)/100,counted:counted,skipped:skipped,timeText:new Date().toLocaleString('zh-CN',{hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};
+  try{ localStorage.setItem(STATS_KEY,JSON.stringify(periodStats)); }catch(e){}
+  btn.disabled=false; btn.textContent='刷新统计'; renderStats(); toast('统计完成：'+counted+' 个站'+(skipped.length?'，跳过 '+skipped.length+' 个':''));
+};
+
+/* ===== 导入 / 导出 ===== */
+function parseText(text){
+  const out=[];
+  for(let line of (text||'').split('\n')){ line=line.trim(); if(!line||line.startsWith('#')) continue;
+    let parts=line.split(/\||，|\t/).map(x=>x.trim()).filter(Boolean);
+    if(parts.length===1) parts=parts[0].split(/\s+/);
+    const ui=parts.findIndex(p=>/:\/\//.test(p)||/^[\w.-]+\.[a-z]{2,}/i.test(p)); if(ui<0) continue;
+    const url=normUrl(parts[ui]); let name=ui>0?parts[0]:''; try{ if(!name) name=new URL(url).hostname; }catch(e){ name=url; }
+    out.push({id:Math.random().toString(16).slice(2,14),name:name,base_url:url,auth_type:'token',access_token:parts[ui+1]||'',user_id:parts[ui+2]||'',cookie:'',remark:'',quota_per_unit:500000,cache:null,last_checkin:null,cap:null});
+  }
+  return out;
+}
+function openOverlay(id){ $(id).classList.add('open'); }
+function closeOverlay(id){ $(id).classList.remove('open'); }
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeOverlay(b.dataset.close));
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('open'); }));
+$('btnImport').onclick=()=>openOverlay('ovImport');
+$('btnDoImport').onclick=async()=>{
+  let incoming=[];
+  const f=$('importFile').files[0];
+  if(f){ try{ const j=JSON.parse(await f.text()); incoming=(Array.isArray(j)?j:(j.stations||[])).map(s=>({id:Math.random().toString(16).slice(2,14),name:s.name||'',base_url:normUrl(s.base_url||''),auth_type:s.auth_type||'token',access_token:s.access_token||'',user_id:s.user_id||'',cookie:s.cookie||'',remark:s.remark||'',quota_per_unit:s.quota_per_unit||500000,unit_manual:!!s.unit_manual,price:(s.price===undefined?null:s.price),price_manual:(s.price_manual===undefined?null:s.price_manual),cache:null,last_checkin:null,cap:null})); }catch(e){ return toast('JSON 读不出来，检查文件'); } }
+  else incoming=parseText($('importText').value);
+  incoming=incoming.filter(s=>s.base_url);
+  if(!incoming.length) return toast('没解析出站子，检查格式');
+  const have=new Set(stations.map(s=>s.base_url)); let added=0,skipped=0;
+  incoming.forEach(s=>{ if(have.has(s.base_url)){ skipped++; } else { stations.push(s); have.add(s.base_url); added++; } });
+  save(); render(); closeOverlay('ovImport'); $('importText').value=''; $('importFile').value='';
+  toast('新增 '+added+' 个，重复跳过 '+skipped+' 个');
+};
+$('btnExport').onclick=()=>{
+  if(!stations.length) return toast('还没有站子可导出');
+  const clean=stations.map(s=>({name:s.name,base_url:s.base_url,auth_type:s.auth_type,access_token:s.access_token,user_id:s.user_id,cookie:s.cookie,remark:s.remark,quota_per_unit:s.quota_per_unit,unit_manual:!!s.unit_manual,price:s.price===undefined?null:s.price,price_manual:s.price_manual===undefined?null:s.price_manual}));
+  const blob=new Blob([JSON.stringify(clean,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='api-stations-backup.json'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast('已导出备份，文件含令牌，别发给别人',4200);
+};
+
+/* ===== 添加 / 编辑 ===== */
+function openEdit(id){
+  editingId=id||null; const s=id?stations.find(x=>x.id===id):{};
+  $('editTitle').textContent=id?'编辑站子':'添加站子';
+  $('fName').value=s.name||''; $('fUrl').value=s.base_url||''; $('fAuth').value=s.auth_type||'token';
+  $('fToken').value=s.access_token||''; $('fUid').value=s.user_id||''; $('fCookie').value=s.cookie||''; $('fRemark').value=s.remark||'';
+  $('fUnit').value=s.unit_manual?(s.quota_per_unit||''):''; $('fPrice').value=(s.price_manual!=null?s.price_manual:'');
+  openOverlay('ovEdit');
+}
+$('btnAdd').onclick=()=>openEdit(null);
+$('btnSave').onclick=()=>{
+  const url=normUrl($('fUrl').value); if(!url) return toast('网址不能为空');
+  let host=url; try{ host=new URL(url).hostname; }catch(e){}
+  const data={name:$('fName').value.trim()||host,base_url:url,auth_type:$('fAuth').value,access_token:$('fToken').value.trim(),user_id:$('fUid').value.trim(),cookie:$('fCookie').value.trim(),remark:$('fRemark').value.trim()};
+  const uv=parseInt($('fUnit').value.trim(),10); if(uv>0){ data.quota_per_unit=uv; data.unit_manual=true; } else { data.unit_manual=false; }
+  const pv=parseFloat($('fPrice').value.trim()); data.price_manual=(pv>0)?pv:null;
+  if(editingId){ Object.assign(stations.find(x=>x.id===editingId),data); }
+  else { if(stations.some(s=>s.base_url===url)) return toast('这个网址已经有了，跳过重复添加'); stations.push(Object.assign({id:Math.random().toString(16).slice(2,14),quota_per_unit:500000,cache:null,last_checkin:null,cap:null,price:null},data)); }
+  save(); render(); closeOverlay('ovEdit'); toast('已保存');
+};
+
+/* ===== 详情页操作 ===== */
+$('btnBack').onclick=()=>showView('stations');
+$('tabHome').onclick=()=>showView('home');
+$('tabStations').onclick=()=>showView('stations');
+$('searchInput').addEventListener('input',renderStations);
+$('sortSel').addEventListener('change',renderStations);
+function detailStation(){ return stations.find(x=>x.id===detailId); }
+$('dCheckin').onclick=async e=>{ const s=detailStation(); if(!s) return; const btn=e.currentTarget; btn.disabled=true; btn.textContent='签到中…';
+  try{ const r=await doCheckin(s); if(r.ok){ try{ await fetchBalance(s); }catch(e2){} } toast(r.message,4200); }
+  catch(err){ toast(err.message||'签到失败',4600); }
+  btn.disabled=false; btn.textContent='签到'; save(); render(); };
+$('dRefresh').onclick=async e=>{ const s=detailStation(); if(!s) return; const btn=e.currentTarget; btn.disabled=true; btn.textContent='刷新中…';
+  try{ await fetchBalance(s); toast('余额已刷新'); }catch(err){ toast(err.message||'刷新失败',4600); }
+  btn.disabled=false; btn.textContent='刷新余额'; save(); render(); };
+$('dOpen').onclick=()=>{ const s=detailStation(); if(s) window.open(normUrl(s.base_url),'_blank'); };
+$('dEdit').onclick=()=>{ if(detailId) openEdit(detailId); };
+$('dDelete').onclick=()=>{ const s=detailStation(); if(!s) return; $('confirmText').textContent='删掉「'+s.name+'」？只删这台设备浏览器里的记录，站子本身不受影响。';
+  confirmCb=()=>{ stations=stations.filter(x=>x.id!==detailId); detailId=null; save(); render(); showView('stations'); toast('已删除'); };
+  openOverlay('ovConfirm'); };
+$('btnConfirmYes').onclick=()=>{ closeOverlay('ovConfirm'); if(confirmCb){ const cb=confirmCb; confirmCb=null; cb(); } };
+
+/* ===== 使用日志 ===== */
+const TYPE_NAMES={0:'全部',1:'充值',2:'消费',3:'管理',4:'系统',5:'错误',6:'退款'};
+async function loadLogs(){
+  const s=detailStation(); if(!s) return;
+  $('logBody').innerHTML='<div class="logitem">加载中…</div>';
+  try{
+    const params={p:logCtx.page,page_size:logCtx.pageSize,type:$('logType').value};
+    const mv=$('logModel').value.trim(); if(mv) params.model_name=mv;
+    const data=await upstream(s,'GET','/api/log/self',params);
+    const d=(data&&data.data)||{}; const items=Array.isArray(d)?d:(d.items||d.records||[]);
+    logCtx.total=Array.isArray(d)?items.length:(d.total??items.length);
+    const shown=mv?items.filter(it=>!mv||String(it.model_name||'').toLowerCase().includes(mv.toLowerCase())):items;
+    $('logTotal').textContent='共 '+logCtx.total+' 条'; $('pageInfo').textContent='第 '+logCtx.page+' 页';
+    $('logBody').innerHTML=shown.map(it=>{ const t=it.created_at?new Date(it.created_at*1000).toLocaleString('zh-CN',{hour12:false}):'';
+      const v=cnyOf(s,money(s,it.quota||0)); const cost=v===null?fmtUsd(money(s,it.quota||0)):fmtY(v);
+      return '<div class="logitem"><span class="t">'+esc(t)+'</span> · '+esc(TYPE_NAMES[it.type]||it.type)+' · <b>'+esc(it.model_name||'')+'</b><br>令牌 '+esc(it.token_name||'—')+' · 输入 '+(it.prompt_tokens||0)+' / 输出 '+(it.completion_tokens||0)+' · 花费 '+cost+' · '+(it.use_time||0)+'s'+(it.content?'<br>'+esc(it.content):'')+'</div>'; }).join('')||'<div class="logitem">没有日志</div>';
+  }catch(e){ $('logBody').innerHTML='<div class="logitem" style="color:var(--warn)">'+esc(e.message||'获取日志失败')+'</div>'; $('logTotal').textContent=''; }
+}
+$('btnLogSearch').onclick=()=>{ logCtx.page=1; loadLogs(); };
+$('btnPrev').onclick=()=>{ if(logCtx.page>1){ logCtx.page--; loadLogs(); } };
+$('btnNext').onclick=()=>{ if(logCtx.page*logCtx.pageSize<logCtx.total){ logCtx.page++; loadLogs(); } };
+
+/* ===== 主题 ===== */
+function setTheme(name){
+  if(['sakura','ash','cloud'].indexOf(name)<0) name='sakura';
+  document.body.dataset.theme=name;
+  try{ localStorage.setItem(THEME_KEY,name); }catch(e){}
+  document.querySelectorAll('[data-set-theme]').forEach(b=>b.classList.toggle('active',b.dataset.setTheme===name));
+}
+document.querySelectorAll('[data-set-theme]').forEach(b=>b.onclick=()=>setTheme(b.dataset.setTheme));
+setTheme((()=>{ try{ return localStorage.getItem(THEME_KEY)||'sakura'; }catch(e){ return 'sakura'; } })());
+
+render();
+</script>
+</body>
+</html>
